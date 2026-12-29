@@ -1,4 +1,4 @@
-<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>現場手帳｜手機操作版</title>
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>工程師行程｜今日維護</title>
 <style>*{box-sizing:border-box}body{margin:auto;max-width:620px;background:#eef3f4;padding:16px;color:#16354a;font:16px/1.6 system-ui}header,article{border-radius:20px;padding:19px;background:white;margin:0 0 14px}header{background:#123549;color:white}h1,h2,p{margin:4px 0 10px}h2{font-size:19px}small{color:#87dfcf;letter-spacing:2px}a,button,select{display:inline-block;background:#007468;color:white;text-decoration:none;border:none;padding:12px;border-radius:12px;font:600 16px system-ui;margin:4px 0}header a{background:#c2f6e7;color:#123549}select{color:#123549;background:#edf4f5}strong{color:#b83a27}section{border-top:1px solid #ccc;padding:15px 0}b{color:#007468}button:disabled{opacity:.5}#count{font-size:18px}details{margin:12px 0}summary{cursor:pointer}</style>
 <style>body{padding:10px 12px 60px;background:#f3f2eb}header{padding:16px 18px;background:#103344;margin:0}h1{font-size:24px}nav{display:flex;gap:5px;margin:9px 0}nav button{flex:1;font-size:15px;padding:11px 3px;color:#315665;background:#e1e9e7}nav .on,#go{background:#006e63;color:white}#scene{width:100%;border-radius:12px;display:block;margin:8px 0 14px}progress{width:100%;accent-color:#18c5a0;height:7px}#work button,#work a{width:100%;text-align:center}#work button:not(#go){background:#e5edeb;color:#184155}#work h2{font-size:21px}#work p,li{white-space:pre-line;overflow-wrap:anywhere}aside{background:#fff2ce;padding:11px;border-radius:10px;margin:10px 0}textarea,input{max-width:100%;font:inherit}textarea{width:100%;border-radius:10px;padding:10px}#work label{display:block;margin:10px 0}input[type=checkbox]{width:20px;height:20px;vertical-align:middle}#log li{padding:5px}footer{font-size:14px;padding:12px}#work{padding:14px}#work img{max-width:100%}summary{padding:10px}</style>
 <style>#simple{font-size:15px}#simple header{margin-bottom:12px}#simple h1{font-size:26px}#simple p{margin:6px 0}#simple .stats{display:flex;gap:6px;margin:12px 0}#simple .stats div{flex:1;background:#f0f5f4;text-align:center;padding:10px 1px;border-radius:10px;font-size:13px}#simple strong{display:block;font-size:25px;color:#076960}#simple article{padding:16px}#simple summary{color:#006e63;font-weight:bold}#simple #add{display:block;width:100%}
@@ -27,29 +27,68 @@ select{display:block;width:100%;background:#f2f7ec;color:#174532;border:1px soli
 #simple #add{padding:14px;box-shadow:0 4px 8px #10322115}
 #simple #count{font-size:16px;color:#1b533a;font-weight:600}#cards section>button{width:100%}
 @media(max-width:480px){#simple header{background-size:42% auto,cover}#simple h1{font-size:23px}#simple article{padding:14px}}
-</style><div id=simple><header><small>現場手帳　/　公開試用</small><h1>工程師派工手帳</h1></header>
-<article><h2>簡易派工<span class=tag>單機演練</span></h2><p>用公開地標練習派工。未連線至客服系統，重新整理就會清除。</p>
-<div class=fields><label>責任區<select id=z aria-label=責任區><option>中部</option><option>北部</option><option>南部</option></select>
-</label><label>優先程度<select id=u aria-label=優先程度><option value=1>緊急</option><option value=0>一般</option></select></label></div>
-<button id=add></button></article>
-<article><h2>演練進度</h2><p id=count></p><div id=cards aria-live=polite></div><button id=reset>清除演練</button></article>
+</style><style>#agenda section{overflow-wrap:anywhere}#agenda h3{margin:4px 0}#agenda a{font-size:14px;padding:9px}#simple .stats div{font-size:14px}#agenda time{font-weight:bold;color:#226748}#agenda small{color:#476145;letter-spacing:0}#file{width:100%}#notice{padding:8px 0}#simple #date{color:white;letter-spacing:0}</style>
+<style>[hidden]{display:none!important}
+#simple h1{font-size:23px} #simple header small{letter-spacing:1px}#simple h2{font-size:18px}input,textarea{width:100%;background:#fafcf7;border:1px solid #bbcebc;padding:12px;border-radius:12px;font:inherit;margin:5px 0}button{font-size:15px}#simple .urgent{color:#a33820;background:#fff0e6}#simple .hot{background:#b23e23}#queue section{padding:12px 0;overflow-wrap:anywhere}#simple .stats strong{font-size:24px}.line{display:grid;grid-template-columns:55px 1fr;gap:8px;padding:10px 0;border-top:1px solid #e3eddd}.line b{color:#22654a}.line em{font-style:normal;font-size:13px;color:#677964;display:block}#simple .msg{background:#edf6e7;padding:13px;border-radius:14px;white-space:pre-line;color:#174734}#simple button:disabled{opacity:.45}#cmd{font-weight:bold;color:#174734}#simple #go{width:100%}#live{overflow-wrap:anywhere}#simple .warn{color:#a33619}#simple .ok{color:#126044;font-weight:bold}
+</style>
+<div id=simple><header><small id=day></small><h1>工程師行程</h1></header>
+<article><h2>我的未結工單<span class=tag id=badge>未連線</span></h2><div id=live role=status>正式工單需登入公司服務，未取得今日預約。</div><button hidden id=reload>查我的工單</button> <a href="https://service.zloojesse.com/" target="_blank" rel="noopener noreferrer">客服工作台 ↗</a></article>
+<details><summary>展開派工及改約演練（非正式資料）</summary><article><h2>今日行程<span class=tag>演練資料</span></h2><div class=stats><div><strong id=n></strong>行程總數</div><div><strong id=done></strong>已完成</div><div><strong id=urgent></strong>未完成急件</div></div><div id=timeline></div></article>
+<article><h2>客服派工<span class="tag urgent">模擬 10:00</span></h2>
+<p>輸入口令，或選區域後點選一般／緊急。僅限測試，重新整理即清除。</p>
+<div class=fields><label>區域<select id=zone><option>中部</option><option>北部</option><option>南部</option></select></label><label>工單號<input id=no value=T01 maxlength=20></label></div>
+<button id=normal>一般派工</button> <button id=rush class=hot>緊急插單</button>
+<input id=cmd aria-label="客服口令" value="緊急安排中部工程師"><label>診所代號<input id=clinic value=診所丙 maxlength=25></label><label>問題及線上排解<input id=issue value="掛號中斷，重啟仍無法讀卡" maxlength=90></label>
+<button id=go>送出演練派工</button><p id=err class=warn role=status></p></article>
+<article id=plan hidden><h2>改約建議<span class=tag>模擬訊息</span></h2><div id=result aria-live=polite></div><div id=reply><button id=yes>診所同意</button> <button id=refuse>婉拒</button> <button id=wait>未回覆</button> <button id=conflict>同意但時段已滿</button></div></article>
+<article><h2>派工進度<span class=tag>演練</span></h2><div id=queue></div><button onclick="location.reload()">重設演練</button></article></details></div>
 <script>
-const $=id=>document.getElementById(id),z=$('z'),u=$('u'),data=[['臺中國家歌劇院','臺中市西屯區惠來路二段101號'],['臺北市政府','臺北市信義區市府路1號'],['高雄市政府四維行政中心','高雄市苓雅區四維三路2號']],state=['待接單','已接單','已到場','已恢復・待追蹤','已完成'],next=['接單','確認到場','確認恢復服務','確認已驗收及收回備機，結案']
-let jobs=[]
-function label(){$('add').textContent=(+u.value?'緊急':'')+'安排'+z.value+'工程師'}
-z.onchange=u.onchange=label
-$('add').onclick=()=>{jobs.push({n:jobs.length+1,area:z.value,h:+u.value,i:z.selectedIndex,s:0});draw()}
-$('reset').onclick=()=>{jobs=[];draw()}
+const el=id=>document.getElementById(id),clock=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),parse=s=>/^(緊急)?安排(北部|中部|南部)工程師$/.exec(s.trim())
+el('day').textContent=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'long',day:'numeric',weekday:'long'}).format(new Date())+'　/　行程中心'
+function node(p,t,s,c=''){let a=document.createElement(t);a.textContent=s;a.className=c;p.append(a);return a}
+let jobs=[{id:'A',name:'診所甲',issue:'例行保養 · 可協調',t:600,move:true,s:0},{id:'B',name:'診所乙',issue:'開診前檢修 · 固定',t:690,s:0},{id:'C',name:'診所丁',issue:'網路檢查',t:510,s:4}],pending=null
+let states=['待接單','已接單','已到場','已恢復・待追蹤','已完成']
+function free(t,skip){return t>=600&&t<=1020&&!jobs.some(j=>j!==skip&&j.t!=null&&Math.abs(t-j.t)<90)}
+function slot(from){for(let i=from;i<=1020;i+=30)if(free(i))return i;return null}
 function draw(){
-$('count').textContent='待接 '+jobs.filter(x=>!x.s).length+'　處理中 '+jobs.filter(x=>x.s>0&&x.s<4).length+'　完成 '+jobs.filter(x=>x.s===4).length
-$('cards').replaceChildren()
-for(let j of [...jobs].sort((a,b)=>(a.s===4)-(b.s===4)||b.h-a.h||b.n-a.n)){
-let el=document.createElement('section'),[place,addr]=data[j.i]
-el.innerHTML='<b>TEST-'+j.n+' · '+j.area+' · '+state[j.s]+'</b><h2>'+(j.h?'<strong>急件</strong> 掛號全面中斷':'單台讀卡失敗，有備機')+'</h2><p>線上排解｜已重啟讀卡機，仍讀卡失敗。尚未更換連接線。</p><p>到場先做｜帶備機與線材，交叉測試。</p><details open><summary>演練地點 · '+place+'</summary>'+addr+'<br><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(addr)+'">Google 地圖路線 ↗</a></details>'
-if(j.s<4){let b=document.createElement('button');b.textContent=next[j.s];b.onclick=()=>{j.s++;draw()};el.append(b)}
-$('cards').append(el)
-}}
-label();draw()
-$('add').addEventListener('click',()=>{$('count').scrollIntoView({block:'start'})})
+el('n').textContent=jobs.filter(j=>j.t!=null).length;el('done').textContent=jobs.filter(j=>j.s===4).length;el('urgent').textContent=jobs.filter(j=>j.hot&&j.s<4).length
+let line=el('timeline'),q=el('queue');line.replaceChildren();q.replaceChildren()
+for(let j of [...jobs].sort((a,b)=>(a.t??2000)-(b.t??2000))){
+let l=node(line,'div','','line');node(l,'b',j.t==null?'待排':clock(j.t));let d=node(l,'div',(j.hot?'🔴 ':'')+j.name+' · '+states[j.s]);node(d,'em',j.issue)}
+for(let j of [...jobs].sort((a,b)=>(a.s===4)-(b.s===4)||Number(!!b.hot)-Number(!!a.hot))){
+let x=node(q,'section','');node(x,'b',(j.hot?'急件 · ':'')+(j.zone||'')+' '+j.id+' '+j.name,j.hot?'warn':'');node(x,'p',j.issue+' · '+states[j.s])
+if(j.t==null)node(x,'p','待排，不計入行程總數。請客服協調或轉派。','warn')
+else if(j.s<4){let btn=node(x,'button',['接單','到場','確認恢復','驗收並結案'][j.s]);btn.disabled=!!pending&&pending.old===j;btn.onclick=()=>{j.s++;draw()}}}}
+function command(h){el('cmd').value=(h?'緊急':'')+'安排'+el('zone').value+'工程師'}
+el('normal').onclick=()=>command(false);el('rush').onclick=()=>command(true);el('zone').onchange=()=>command(el('cmd').value.startsWith('緊急'))
+function report(s){el('plan').hidden=false;el('reply').hidden=!pending;el('result').replaceChildren();node(el('result'),'p',s,'msg');draw();el('plan').scrollIntoView({block:'center'})}
+el('go').onclick=()=>{
+let m=parse(el('cmd').value),id=el('no').value.trim().toUpperCase(),name=el('clinic').value.trim(),issue=el('issue').value.trim(),e=el('err');e.textContent=''
+if(pending){e.textContent='先處理上一筆改約回覆。';return}
+if(!m||!name||!issue||!/^[-A-Z0-9]{1,20}$/.test(id)){e.textContent='請檢查口令、英數工單號、診所與問題。';return}
+if(jobs.some(j=>j.id===id)){e.textContent='工單已存在，不重複派工。';return}
+let j={id,name,issue,hot:!!m[1],zone:m[2],s:0,t:null};jobs.push(j)
+if(!j.hot){j.t=slot(780);return report(j.t?'一般派工排入 '+clock(j.t):'今天已滿，請人工協調。')}
+if(free(600)){j.t=600;return report('10:00 有空檔，直接排入急件。')}
+let old=jobs.find(v=>v.move&&v.s===0&&v.t===600),to=slot(900)
+if(!old||to==null||!free(600,old))return report('不可移動固定行程或沒有空檔，請客服轉派。')
+pending={j,old,to};report('保留 11:30 開診前檢修。每站預留 60 分鐘服務及 30 分鐘交通。\n\n詢問草稿（未發送）\n'+old.name+'您好，因臨時緊急維修，今天 10:00 的保養方便改至 '+clock(to)+' 嗎？未收到您的同意前，仍保留原約。')}
+function reply(kind){if(!pending)return;let {j,old,to}=pending
+if(kind==='wait')return report('尚未回覆，保留原約。請客服同步協調支援。')
+pending=null
+if(kind==='no')return report('診所婉拒，原約不變。急件待轉派。')
+if(kind==='busy'||!free(to)||!free(600,old)||old.s!==0)return report('重新核對時有衝突，原約不變。請人工協調。')
+old.t=to;j.t=600;report('演練完成｜10:00 '+j.name+'，'+clock(to)+' '+old.name+'。\n確認草稿：謝謝您，今日保養改為 '+clock(to)+'。\n未傳訊或更改正式預約。')}
+el('yes').onclick=()=>reply('yes');el('refuse').onclick=()=>reply('no');el('wait').onclick=()=>reply('wait');el('conflict').onclick=()=>reply('busy');draw()
 </script>
-<article><h2>正式工單</h2><p>請另行登入客服工作台。這裡的演練不會寫入公司紀錄。</p><a href="https://service.zloojesse.com/" rel="noopener noreferrer" target="_blank">登入客服工作台 ↗</a></article></div>
+<script>
+function snapshot(){
+let m=/^#work=(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})-(\d{1,6})$/.exec(location.hash),box=el('live')
+box.replaceChildren();el('badge').textContent=m?'連結快照':'未載入'
+node(box,'strong',m?Number(m[6])+' 筆':'—')
+node(box,'p',m?m[1]+'/'+m[2]+'/'+m[3]+' '+m[4]+':'+m[5]+' 台灣時間 · 連結帶入，未驗證，非即時。':'尚未取得本人查詢結果。')
+node(box,'p','不限日期，不代表今日預約。更新請回 Telegram 傳「查我的工單」。')}
+snapshot();addEventListener('hashchange',snapshot)
+let r=el('reload');r.hidden=false;r.textContent='複製「查我的工單」'
+r.onclick=async()=>{try{await navigator.clipboard.writeText('查我的工單');r.textContent='已複製，請回 Telegram 貼上'}catch{r.textContent='請在 Telegram 輸入：查我的工單'}}
+</script>
