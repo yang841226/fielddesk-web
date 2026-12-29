@@ -1,28 +1,27 @@
 <!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>語音報修｜派工演練</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#edf4eb;color:#143f36;font:16px/1.6 system-ui}main{max-width:590px;margin:auto;padding:22px 14px}header,section{border-radius:20px;padding:20px;margin-bottom:14px;background:white}header{background:#103f35;color:white}small{color:#bcf0c4;letter-spacing:2px}h1,h2,p{margin:0 0 8px}h1{font-size:27px}h2{font-size:20px}p{font-size:14px}textarea,input,button,select{font:inherit;border-radius:11px;padding:11px;border:1px solid #bcd4c6;width:100%;margin:5px 0 10px;background:#f7faf6;color:inherit}button{background:#076856;color:white;font-weight:700;border:none;cursor:pointer}div{display:flex;gap:8px}#sample,#reset{background:#e2f2df;color:#164539}#msg{color:#955219}#result{overflow-wrap:anywhere;white-space:pre-line}label{display:block;font-weight:600}#ticket{border:2px solid #076856}
-</style><main><header><small>FIELD DESK　/　公開演練</small><h1>語音報修</h1><p>只用模擬資料，不會建立正式工單。請勿輸入個資或內部資料。</p></header>
+*{box-sizing:border-box}body{margin:0;background:#edf4eb;color:#143f36;font:16px/1.6 system-ui}main{max-width:590px;margin:auto;padding:22px 14px}header,section{border-radius:20px;padding:20px;margin-bottom:14px;background:white}header{background:#103f35;color:white}small{color:#bcf0c4;letter-spacing:2px}h1,h2,p{margin:0 0 8px}h1{font-size:27px}h2{font-size:20px}p{font-size:14px}textarea,input,button,select{font:inherit;border-radius:11px;padding:11px;border:1px solid #bcd4c6;width:100%;margin:5px 0 10px;background:#f7faf6;color:inherit}button{background:#076856;color:white;font-weight:700;border:none;cursor:pointer}div.actions{display:flex;gap:8px}#sample,#reset{background:#e2f2df;color:#164539}#msg{color:#955219}#result{overflow-wrap:anywhere;white-space:pre-line}label{display:block;font-weight:600}#ticket{border:2px solid #076856}
+.line{display:flex;gap:12px;border-top:1px solid #deebe5;padding:10px 0}.line em{display:block;font-size:14px;font-style:normal;color:#45675c}.warn,#err{color:#ad400e}section{overflow-wrap:anywhere}#queue section{background:#f2f7f4;padding:12px}#plan{border:2px solid #076856}#reply button:not(:first-child){background:#e5eee7;color:#184239}</style><main><header><small>FIELD DESK　/　公開演練</small><h1>語音報修</h1><p>只用模擬資料，不會建立正式工單。請勿輸入個資或內部資料。</p></header>
 <section><h2>01　說出診所和故障</h2><p>例如：樂晴主機打不開，櫃檯電腦兩台故障。</p>
-<div><button id=mic>🎙 開始語音</button><button id=sample>試用樂晴範例</button></div>
+<div class=actions><button id=mic>🎙 開始語音</button><button id=sample>試用樂晴範例</button></div>
 <textarea id=say rows=3 maxlength=300 aria-label="報修內容" placeholder="也可以打字，或用鍵盤麥克風聽寫"></textarea><p id=msg role=status>語音可能由瀏覽器或裝置的雲端服務處理。</p></section>
 <section><h2>02　核對報修資料</h2><form id=f>
 <label>診所名稱（模擬）<input id=clinic required maxlength=60 placeholder="可手動填寫"></label>
 <label>故障描述<textarea id=issue required maxlength=300 rows=3></textarea></label>
-<label>派工類型<select id=kind><option>一般派工</option><option>緊急插單</option></select></label>
-<button>產生模擬工單</button></form></section>
-<section id=ticket hidden><h2>模擬工單　#T01</h2><p id=result></p><p>待接單 · 僅在本頁顯示，未通知工程師。</p><button id=reset>重新演練</button></section></main>
+<label>工程師區域<select id=zone><option>中部</option><option>北部</option><option>南部</option></select></label><label>派工類型<select id=kind><option>一般派工</option><option>緊急插單</option></select></label>
+<button id=go>建立工單並模擬派工</button><p id=err role=status></p></form></section>
+<section id=plan hidden><h2>03　排程與改約</h2><b id=summary></b><div id=result role=status></div><div id=reply><button id=yes>診所同意改約</button><button id=refuse>婉拒</button><button id=wait>未回覆</button><button id=conflict>同意但時段已滿</button></div><button onclick="$('queue').scrollIntoView()">查看工程師進度 ↓</button></section>
+<section><h2>04　今日行程</h2><p>已排 <b id=n></b>　完成 <b id=done></b>　未完成急件 <b id=urgent></b></p><div id=timeline></div></section>
+<section><h2>05　工程師接單與結案</h2><div id=queue></div><button id=reset>重設全部演練</button><p>重新整理會清空演練，不會發送訊息。</p></section></main>
 <script>
 const $=id=>document.getElementById(id),say=$('say'),msg=$('msg'),mic=$('mic')
 function fill(){
 let t=say.value.trim().replace(/^(?:我要|請幫我)?報修[：:，, ]*/,''),m=t.match(/^(樂晴(?:牙醫診所|診所)?|.{1,35}?診所|[^，,：: ]{1,30}(?=[，,：: ]))[，,：:、 ]*([\s\S]*)$/)
 $('clinic').value=m?m[1]:'';$('issue').value=m?m[2]:t
-$('ticket').hidden=true;msg.textContent=m?'已帶入，請核對下方資料。':'請手動填寫診所，或在名稱後加逗號。'
+msg.textContent=m?'已帶入，請核對下方資料。':'請手動填寫診所，或在名稱後加逗號。'
 }
-say.oninput=fill;$('sample').onclick=()=>{say.value='樂晴主機打不開，櫃檯電腦兩台故障。';fill()}
-$('f').oninput=()=>{$('ticket').hidden=true}
-$('f').onsubmit=e=>{e.preventDefault();if(!$('clinic').value.trim()||!$('issue').value.trim())return;
-$('result').textContent=$('clinic').value+' ｜ '+$('kind').value+'\n'+$('issue').value;$('ticket').hidden=false;$('ticket').scrollIntoView()}
-$('reset').onclick=()=>{say.value='';$('f').reset();$('ticket').hidden=true;msg.textContent='請重新輸入模擬資料。';window.scrollTo(0,0)}
+say.oninput=fill;$('sample').onclick=()=>{say.value='樂晴主機打不開，櫃檯電腦兩台故障。';$('kind').selectedIndex=1;fill()}
+$('reset').onclick=()=>location.reload()
 let rec
 function fallback(){msg.textContent='無法收音，請用 Safari 或 Chrome 開啟，或點文字框用鍵盤麥克風聽寫。';say.focus()}
 mic.onclick=()=>{if(rec){rec.stop();return}
@@ -31,4 +30,41 @@ if(!R)return fallback()
 try{rec=new R();rec.lang='zh-TW';rec.onresult=e=>{say.value=Array.from(e.results,r=>r[0].transcript).join('').slice(0,300);fill()}
 rec.onerror=fallback;rec.onend=()=>{mic.textContent='🎙 開始語音';rec=null;if(msg.textContent==='聆聽中…')fallback()}
 mic.textContent='停止收音';msg.textContent='聆聽中…';rec.start()}catch{rec=null;mic.textContent='🎙 開始語音';fallback()}}
+const el=$,clock=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')
+function node(p,t,s,c=''){let a=document.createElement(t);a.textContent=s;a.className=c;p.append(a);return a}
+let jobs=[{id:'A',name:'診所甲',issue:'例行保養 · 可協調',t:600,move:true,s:0},{id:'B',name:'診所乙',issue:'開診前檢修 · 固定',t:690,s:0},{id:'C',name:'診所丁',issue:'網路檢查',t:510,s:4}],pending=null
+let states=['待接單','已接單','已到場','已恢復・待追蹤','已完成']
+function free(t,skip){return t>=600&&t<=1020&&!jobs.some(j=>j!==skip&&j.t!=null&&Math.abs(t-j.t)<90)}
+function slot(from){for(let i=from;i<=1020;i+=30)if(free(i))return i;return null}
+function draw(){
+el('n').textContent=jobs.filter(j=>j.t!=null).length;el('done').textContent=jobs.filter(j=>j.s===4).length;el('urgent').textContent=jobs.filter(j=>j.hot&&j.s<4).length
+let line=el('timeline'),q=el('queue');line.replaceChildren();q.replaceChildren()
+for(let j of [...jobs].sort((a,b)=>(a.t??2000)-(b.t??2000))){
+let l=node(line,'div','','line');node(l,'b',j.t==null?'待排':clock(j.t));let d=node(l,'div',(j.hot?'🔴 ':'')+j.name+' · '+states[j.s]);node(d,'em',j.issue)}
+for(let j of [...jobs].sort((a,b)=>(a.s===4)-(b.s===4)||Number(!!b.hot)-Number(!!a.hot))){
+let x=node(q,'section','');if(j.id==='T01')q.prepend(x);node(x,'b',(j.hot?'急件 · ':'')+(j.zone||'')+' '+j.id+' '+j.name,j.hot?'warn':'');node(x,'p',j.issue+' · '+states[j.s])
+if(j.t==null)node(x,'p','待排，不計入行程總數。請客服協調或轉派。','warn')
+else if(j.s<4){let btn=node(x,'button',['接單','到場','確認恢復','驗收並結案'][j.s]);btn.disabled=!!pending&&pending.old===j;btn.onclick=()=>{j.s++;draw()}}}}
+function report(s){el('plan').hidden=false;el('reply').hidden=!pending;el('result').replaceChildren();node(el('result'),'p',s,'msg');draw();el('plan').scrollIntoView({block:'center'})}
+el('f').onsubmit=event=>{event.preventDefault()
+let e=el('err'),name=el('clinic').value.trim(),issue=el('issue').value.trim(),id='T01'
+if(!name||!issue){e.textContent='請填寫診所與故障描述';return}
+if(jobs.some(j=>j.id===id))return
+let j={id,name,issue,hot:!!el('kind').selectedIndex,zone:el('zone').value,s:0,t:null};jobs.push(j)
+el('summary').textContent=id+' · '+name+' · '+j.zone+' · '+el('kind').value+'｜'+issue
+for(let x of document.querySelectorAll('form input,form textarea,form select,#go,#say,#sample,#mic'))x.disabled=true
+if(rec){rec.onresult=null;rec.abort()}
+e.textContent='已建立 T01，請往下操作。'
+if(!j.hot){j.t=slot(780);return report(j.t?'一般派工排入 '+clock(j.t):'今天已滿，請人工協調。')}
+if(free(600)){j.t=600;return report('10:00 有空檔，直接排入急件。')}
+let old=jobs.find(v=>v.move&&v.s===0&&v.t===600),to=slot(900)
+if(!old||to==null||!free(600,old))return report('不可移動固定行程或沒有空檔，請客服轉派。')
+pending={j,old,to};report('保留 11:30 開診前檢修。每站預留 60 分鐘服務及 30 分鐘交通。\n\n詢問草稿（未發送）\n'+old.name+'您好，因臨時緊急維修，今天 10:00 的保養方便改至 '+clock(to)+' 嗎？未收到您的同意前，仍保留原約。')}
+function reply(kind){if(!pending)return;let {j,old,to}=pending
+if(kind==='wait')return report('尚未回覆，保留原約。請客服同步協調支援。')
+pending=null
+if(kind==='no')return report('診所婉拒，原約不變。急件待轉派。')
+if(kind==='busy'||!free(to)||!free(600,old)||old.s!==0)return report('重新核對時有衝突，原約不變。請人工協調。')
+old.t=to;j.t=600;report('改約成功｜10:00 '+j.name+'，'+clock(to)+' '+old.name+'。\n確認草稿：謝謝您，今日保養改為 '+clock(to)+'。\n未傳訊或更改正式預約。')}
+el('yes').onclick=()=>reply('yes');el('refuse').onclick=()=>reply('no');el('wait').onclick=()=>reply('wait');el('conflict').onclick=()=>reply('busy');draw()
 </script></html>
