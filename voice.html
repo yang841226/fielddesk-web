@@ -10,17 +10,17 @@
 <div id=contact aria-live=polite></div><p id=source><a href="https://data.gov.tw/dataset/39283" target="_blank" rel="noopener noreferrer">健保署・健保特約醫事機構－診所</a>｜2026/12/29 篩選，非即時。依政府資料開放授權條款第 1 版整理。電話為真實院所電話，演練請勿撥打。</p>
 <label>故障描述<textarea id=issue required maxlength=300 rows=3></textarea></label>
 <label>工程師區域<select id=zone><option>中部</option><option>北部</option><option>南部</option></select></label><label>派工類型<select id=kind><option>一般派工</option><option>緊急插單</option></select></label>
-<article id=gps style="background:#eef6f0;border-radius:14px;padding:12px;margin:10px 0">
-<b>GPS 距離比較｜派工前確認</b><p id=targetName></p>
-<label>座標情境<select id=scenario><option>模擬：同事較近</option><option>模擬：自己較近</option><option>自行輸入三組座標</option></select></label>
+<button id=dispatch>派工</button><article id=gps hidden style="background:#eef6f0;border-radius:14px;padding:12px;margin:10px 0">
+<b>GPS 定位演練｜兩位工程師距診所多遠？</b><p id=targetName></p>
+<label>座標情境<select id=scenario><option>模擬：工程師 B 較近</option><option>模擬：工程師 A 較近</option><option>自行輸入三組座標</option></select></label>
 <p id=gpsNote>模擬座標不代表實際院址。不讀取手機定位，僅計算直線距離，非行車里程。</p>
 <div id=coords hidden><p>格式：緯度,經度。請只用獲同意分享的位置，座標僅在本頁計算。</p>
 <label>診所<input id=dest autocomplete=off placeholder="例如 24.15,120.67"></label>
 <label>自己<input id=me autocomplete=off></label><label>同事<input id=peer autocomplete=off></label></div>
-<label><input type=checkbox checked id=available style="width:auto"> 同事可接單</label>
+<label><input type=checkbox checked id=available style="width:auto"> 工程師 B（同事）可接單</label>
 <div id=dist role=status style="background:white;padding:12px;border-radius:10px;white-space:pre-line"></div>
-<label>確認指派<select id=owner required><option value="">請選擇接單人</option><option value="自己">自己接單</option><option value="同事">派給同事</option></select></label></article>
-<button id=go>建立工單並模擬派工</button><p id=err role=status></p></form></section>
+<label>派遣給誰？<select id=owner disabled required><option value="">請選擇接單人</option><option value="工程師 A（自己）">工程師 A（自己）</option><option value="工程師 B（同事）">工程師 B（同事）</option></select></label></article>
+<button id=go hidden>確認派遣並建立模擬工單</button><p id=err role=status></p></form></section>
 <section id=plan hidden><h2>03　排程與改約</h2><b id=summary></b><div id=result role=status></div><div id=reply><button id=yes>診所同意改約</button><button id=refuse>婉拒</button><button id=wait>未回覆</button><button id=conflict>同意但時段已滿</button></div><button onclick="$('queue').scrollIntoView()">查看工程師進度 ↓</button></section>
 <section><h2>04　今日行程</h2><p>已排 <b id=n></b>　完成 <b id=done></b>　未完成急件 <b id=urgent></b></p><div id=timeline></div></section>
 <section><h2>05　工程師接單與結案</h2><div id=queue></div><button id=reset>重設全部演練</button><p>重新整理會清空演練，不會發送訊息。</p></section></main>
@@ -76,7 +76,11 @@ el('f').onsubmit=event=>{event.preventDefault()
 let e=el('err'),name=el('clinic').value.trim(),issue=el('issue').value.trim(),id='T01'
 if(!name||!issue){e.textContent='請填寫診所與故障描述';return}
 if(jobs.some(j=>j.id===id))return
-if(ambiguous){e.textContent="有同名診所，請先選擇地址。";return}if(!distanceText||!$("owner").value||(!$("available").checked&&$("owner").value==="同事")){e.textContent="請確認距離與接單人";return}let j={owner:$("owner").value,km:distanceText,id,name,place:selected,issue,hot:!!el('kind').selectedIndex,zone:el('zone').value,s:0,t:null};jobs.push(j)
+if(ambiguous){e.textContent="有同名診所，請先選擇地址。";return}if($('gps').hidden){
+ $('gps').hidden=false;$('dispatch').hidden=true;$('go').hidden=false;e.textContent=''
+ compareGPS();$('gps').scrollIntoView({block:'center'});return
+}
+if(!distanceText||!$("owner").value||(!$("available").checked&&$("owner").selectedIndex===2)){e.textContent="請確認距離與接單人";return}let j={owner:$("owner").value,km:distanceText,id,name,place:selected,issue,hot:!!el('kind').selectedIndex,zone:el('zone').value,s:0,t:null};jobs.push(j)
 if(!selected)el('contact').replaceChildren();el('summary').textContent=id+' · '+name+' · '+j.owner+' · '+j.zone+' · '+el('kind').value+'｜'+issue
 for(let x of document.querySelectorAll('form input,form textarea,form select,#go,#publicDemo'))x.disabled=true
 
@@ -131,6 +135,7 @@ $('publicDemo').onclick=()=>{$('clinic').value='百世專業牙醫診所';search
 
 let distanceText=''
 function gpsReset(name){
+ $('gps').hidden=true;$('go').hidden=true;$('dispatch').hidden=false;$('owner').disabled=true;distanceText=''
  $('dest').value='';$('targetName').textContent='目的地：'+(name||'請先填診所名稱');compareGPS()
 }
 function point(id){
@@ -144,14 +149,17 @@ function km([a,b],[c,d]){
  return +(12742*Math.asin(Math.sqrt(Math.min(1,h)))).toFixed(2)
 }
 function compareGPS(){
+ if($('gps').hidden)return
  const mode=$('scenario').selectedIndex,manual=mode===2,ok=$('available').checked
- $('coords').hidden=!manual;$('owner').value='';if(!ok)$('owner').remove(2);else if($('owner').length===2)$('owner').add(new Option('派給同事','同事'))
+ $('coords').hidden=!manual;$('owner').value='';if(!ok)$('owner').remove(2);else if($('owner').length===2)$('owner').add(new Option('工程師 B（同事）','工程師 B（同事）'))
  const [d,m,p]=manual?['dest','me','peer'].map(point):[[24.15,120.67],[mode?24.16:24.2,120.67],[mode?24.2:24.16,120.67]]
  distanceText='';$('owner').disabled=!(d&&m&&p)
  if(!d||!m||!p){$('dist').textContent='請確認三組緯度、經度。';return}
  const a=km(d,m),b=km(d,p)
- distanceText=(manual?'手填':'模擬')+'直線距離：自己 '+a+' km／同事 '+b+' km'
- $('dist').textContent=distanceText+'\n'+(!ok?'同事忙碌，建議自己接單':a===b?'距離相同，請依行程選擇':(a>b?'建議派給同事':'建議自己接單')+'，近 '+Math.abs(a-b).toFixed(2)+' km')
+ distanceText=(manual?'手填':'模擬')+'直線距離：A '+a+' km／B '+b+' km'
+ $('owner').selectedIndex=!ok||a<b?1:a>b?2:0
+ $('dist').textContent=(manual?'手填座標':'模擬定位')+' · 到診所的直線距離\n工程師 A（自己）　'+a.toFixed(2)+' km\n工程師 B（同事）　'+b.toFixed(2)+' km'+(ok?'':' · 忙碌')+'\n\n'+(!ok?'建議派給 A，B 目前無法接單。':a===b?'距離相同，請依行程選擇。':'建議派給 '+(a>b?'B':'A')+'，近 '+Math.abs(a-b).toFixed(2)+' km。')
+
 }
 for(const id of ['scenario','available','dest','me','peer'])$(id).oninput=compareGPS
 gpsReset('')
