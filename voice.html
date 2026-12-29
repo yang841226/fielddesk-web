@@ -10,6 +10,16 @@
 <div id=contact aria-live=polite></div><p id=source><a href="https://data.gov.tw/dataset/39283" target="_blank" rel="noopener noreferrer">健保署・健保特約醫事機構－診所</a>｜2026/12/29 篩選，非即時。依政府資料開放授權條款第 1 版整理。電話為真實院所電話，演練請勿撥打。</p>
 <label>故障描述<textarea id=issue required maxlength=300 rows=3></textarea></label>
 <label>工程師區域<select id=zone><option>中部</option><option>北部</option><option>南部</option></select></label><label>派工類型<select id=kind><option>一般派工</option><option>緊急插單</option></select></label>
+<article id=gps style="background:#eef6f0;border-radius:14px;padding:12px;margin:10px 0">
+<b>GPS 距離比較｜派工前確認</b><p id=targetName></p>
+<label>座標情境<select id=scenario><option>模擬：同事較近</option><option>模擬：自己較近</option><option>自行輸入三組座標</option></select></label>
+<p id=gpsNote>模擬座標不代表實際院址。不讀取手機定位，僅計算直線距離，非行車里程。</p>
+<div id=coords hidden><p>格式：緯度,經度。請只用獲同意分享的位置，座標僅在本頁計算。</p>
+<label>診所<input id=dest autocomplete=off placeholder="例如 24.15,120.67"></label>
+<label>自己<input id=me autocomplete=off></label><label>同事<input id=peer autocomplete=off></label></div>
+<label><input type=checkbox checked id=available style="width:auto"> 同事可接單</label>
+<div id=dist role=status style="background:white;padding:12px;border-radius:10px;white-space:pre-line"></div>
+<label>確認指派<select id=owner required><option value="">請選擇接單人</option><option value="自己">自己接單</option><option value="同事">派給同事</option></select></label></article>
 <button id=go>建立工單並模擬派工</button><p id=err role=status></p></form></section>
 <section id=plan hidden><h2>03　排程與改約</h2><b id=summary></b><div id=result role=status></div><div id=reply><button id=yes>診所同意改約</button><button id=refuse>婉拒</button><button id=wait>未回覆</button><button id=conflict>同意但時段已滿</button></div><button onclick="$('queue').scrollIntoView()">查看工程師進度 ↓</button></section>
 <section><h2>04　今日行程</h2><p>已排 <b id=n></b>　完成 <b id=done></b>　未完成急件 <b id=urgent></b></p><div id=timeline></div></section>
@@ -56,9 +66,9 @@ function draw(){
 el('n').textContent=jobs.filter(j=>j.t!=null).length;el('done').textContent=jobs.filter(j=>j.s===4).length;el('urgent').textContent=jobs.filter(j=>j.hot&&j.s<4).length
 let line=el('timeline'),q=el('queue');line.replaceChildren();q.replaceChildren()
 for(let j of [...jobs].sort((a,b)=>(a.t??2000)-(b.t??2000))){
-let l=node(line,'div','','line');node(l,'b',j.t==null?'待排':clock(j.t));let d=node(l,'div',(j.hot?'🔴 ':'')+j.name+' · '+states[j.s]);node(d,'em',j.issue)}
+let l=node(line,'div','','line');node(l,'b',j.t==null?'待排':clock(j.t));let d=node(l,'div',(j.hot?'🔴 ':'')+j.name+(j.owner?'（'+j.owner+'）':'')+' · '+states[j.s]);node(d,'em',j.issue)}
 for(let j of [...jobs].sort((a,b)=>(a.s===4)-(b.s===4)||Number(!!b.hot)-Number(!!a.hot))){
-let x=node(q,'section','');if(j.id==='T01')q.prepend(x);node(x,'b',(j.hot?'急件 · ':'')+(j.zone||'')+' '+j.id+' '+j.name,j.hot?'warn':'');node(x,'p',j.issue+' · '+states[j.s])
+let x=node(q,'section','');if(j.id==='T01')q.prepend(x);node(x,'b',(j.hot?'急件 · ':'')+(j.zone||'')+' '+j.id+' '+j.name,j.hot?'warn':'');if(j.owner)node(x,'p','指派：'+j.owner+'｜'+j.km);node(x,'p',j.issue+' · '+states[j.s])
 if(j.place)showPlace(x,j.place);if(j.t==null)node(x,'p','待排，不計入行程總數。請客服協調或轉派。','warn')
 else if(j.s<4){let btn=node(x,'button',['接單','到場','確認恢復','驗收並結案'][j.s]);btn.disabled=!!pending&&pending.old===j;btn.onclick=()=>{j.s++;draw()}}}}
 function report(s){el('plan').hidden=false;el('reply').hidden=!pending;el('result').replaceChildren();node(el('result'),'p',s,'msg');draw();el('plan').scrollIntoView({block:'center'})}
@@ -66,8 +76,8 @@ el('f').onsubmit=event=>{event.preventDefault()
 let e=el('err'),name=el('clinic').value.trim(),issue=el('issue').value.trim(),id='T01'
 if(!name||!issue){e.textContent='請填寫診所與故障描述';return}
 if(jobs.some(j=>j.id===id))return
-if(ambiguous){e.textContent="有同名診所，請先選擇地址。";return}let j={id,name,place:selected,issue,hot:!!el('kind').selectedIndex,zone:el('zone').value,s:0,t:null};jobs.push(j)
-if(!selected)el('contact').replaceChildren();el('summary').textContent=id+' · '+name+' · '+j.zone+' · '+el('kind').value+'｜'+issue
+if(ambiguous){e.textContent="有同名診所，請先選擇地址。";return}if(!distanceText||!$("owner").value||(!$("available").checked&&$("owner").value==="同事")){e.textContent="請確認距離與接單人";return}let j={owner:$("owner").value,km:distanceText,id,name,place:selected,issue,hot:!!el('kind').selectedIndex,zone:el('zone').value,s:0,t:null};jobs.push(j)
+if(!selected)el('contact').replaceChildren();el('summary').textContent=id+' · '+name+' · '+j.owner+' · '+j.zone+' · '+el('kind').value+'｜'+issue
 for(let x of document.querySelectorAll('form input,form textarea,form select,#go,#publicDemo'))x.disabled=true
 
 e.textContent='已建立 T01，請往下操作。'
@@ -97,10 +107,10 @@ function showPlace(parent,[name,address,phone]){
  if(phone)node(box,'a','☎ '+phone).href='tel:'+phone.replace(/\D/g,'')
  else node(box,'span','未提供可確認的電話')
 }
-function choosePlace(r){
+function choosePlace(r){ gpsReset(r[0]);
  selected=r;ambiguous=false;$('clinic').value=r[0];$('contact').replaceChildren();showPlace($('contact'),r);$('err').textContent=''
 }
-function searchClinic(){
+function searchClinic(){ gpsReset($('clinic').value);
  const box=$('contact'),q=norm($('clinic').value)
  box.replaceChildren();selected=null;ambiguous=false;$('err').textContent=''
  if(!q)return
@@ -118,4 +128,31 @@ function searchClinic(){
 }
 $('clinic').oninput=searchClinic
 $('publicDemo').onclick=()=>{$('clinic').value='百世專業牙醫診所';searchClinic();$('zone').value='南部';$('contact').scrollIntoView({block:'center'})}
+
+let distanceText=''
+function gpsReset(name){
+ $('dest').value='';$('targetName').textContent='目的地：'+(name||'請先填診所名稱');compareGPS()
+}
+function point(id){
+ const parts=$(id).value.trim().split(/[,，]/)
+ if(parts.length!==2||parts.some(v=>!/^[-+]?\d+(?:\.\d+)?$/.test(v.trim())))return null
+ const [a,b]=parts.map(Number)
+ return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null
+}
+function km([a,b],[c,d]){
+ const r=Math.PI/180,h=Math.sin((a-c)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((b-d)*r/2)**2
+ return +(12742*Math.asin(Math.sqrt(Math.min(1,h)))).toFixed(2)
+}
+function compareGPS(){
+ const mode=$('scenario').selectedIndex,manual=mode===2,ok=$('available').checked
+ $('coords').hidden=!manual;$('owner').value='';if(!ok)$('owner').remove(2);else if($('owner').length===2)$('owner').add(new Option('派給同事','同事'))
+ const [d,m,p]=manual?['dest','me','peer'].map(point):[[24.15,120.67],[mode?24.16:24.2,120.67],[mode?24.2:24.16,120.67]]
+ distanceText='';$('owner').disabled=!(d&&m&&p)
+ if(!d||!m||!p){$('dist').textContent='請確認三組緯度、經度。';return}
+ const a=km(d,m),b=km(d,p)
+ distanceText=(manual?'手填':'模擬')+'直線距離：自己 '+a+' km／同事 '+b+' km'
+ $('dist').textContent=distanceText+'\n'+(!ok?'同事忙碌，建議自己接單':a===b?'距離相同，請依行程選擇':(a>b?'建議派給同事':'建議自己接單')+'，近 '+Math.abs(a-b).toFixed(2)+' km')
+}
+for(const id of ['scenario','available','dest','me','peer'])$(id).oninput=compareGPS
+gpsReset('')
 </script></html>
