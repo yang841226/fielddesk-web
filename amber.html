@@ -1,0 +1,81 @@
+<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>琥珀方陣</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(ellipse at 50% 32%,#574337,#231d1b 80%);height:100vh;height:100dvh;display:grid;place-items:center;overflow:hidden;color:#ffeaca;font:16px system-ui}
+main{width:min(100vw,63vh,600px);width:min(100vw,63dvh,600px);position:relative}canvas{display:block;width:100%}
+dialog{width:min(85vw,355px);background:linear-gradient(145deg,#513e31,#2e231f);color:#ffeed9;text-align:center;border:1px solid #c59b66;border-radius:24px;padding:28px 22px;box-shadow:0 20px 60px #130a06aa}
+dialog::backdrop{background:#160d0866;backdrop-filter:blur(3px)}
+h1{font-size:34px;letter-spacing:4px;margin:12px 0}small{color:#edbd78;letter-spacing:3px}p{line-height:1.8;margin:12px 0 20px}button{border:0;border-radius:14px;padding:14px;width:100%;font:bold 20px system-ui;color:#482707;background:linear-gradient(#ffe2a0,#e7a142);box-shadow:0 5px #8c4b22;cursor:pointer}button:active{transform:translateY(3px)}
+#pause{position:absolute;right:5%;top:2%;width:10%;padding:0;aspect-ratio:1;background:#281b17aa;border:1px solid #876548;box-shadow:none;color:#f5d9a7;font-size:17px}#again{background:none;box-shadow:none;color:#eacfae;margin-top:10px;font-size:16px}svg{display:block;margin:auto auto 16px}
+</style>
+<main><canvas width=960 height=1520 aria-label="八乘八方塊棋盤"></canvas><button id=pause aria-label="暫停">Ⅱ</button></main>
+<dialog><svg viewBox="0 0 108 70" width=106><defs><g id=b><rect width="32" height="32" rx="5" fill="#ad6127"/><path d="M1 1H31L26 26H5Z" fill="#ffe6a1"/><rect x="5" y="5" width="22" height="21" rx="3" fill="#efa447"/></g></defs><use href="#b" x="38"/><use href="#b" x="2" y="36"/><use href="#b" x="38" y="36"/><use href="#b" x="74" y="36"/></svg><small>AMBER • 8 × 8</small><h1>琥珀方陣</h1><p>拖曳方塊，填滿一整行或一整列即可消除。連續消除有加分！</p><button id=start>開始遊戲</button><button id=again hidden>重新開局</button></dialog>
+<script>
+const shapes=['1','11','111','1111','11111','11/11','111/111','111/111/111','10/11','100/111','100/100/111','111/010','110/011','10/01','111/001','11/11/10'],linePoints=10,bonus=5;
+const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),dlg=$('dialog'),colors=['#ffcf68','#74edd8','#ff987d','#b0bcff','#f4a4f7'];
+c.scale(2,2);
+let board,hand,score,best=0,combo,sel=-1,drag=null,particles=[],last=0,msg='',until=0,mode='start';
+try{best=+localStorage.amberBest||0}catch{}
+function rand(n){return Math.floor(Math.random()*n)}
+function tile(i){
+ let a=document.createElement('canvas');a.width=a.height=108;let g=a.getContext('2d'),gold=i>5
+ g.beginPath();g.roundRect(2,2,104,104,10);g.clip()
+ g.fillStyle=gold?'#98511f':'#8f6046';g.fillRect(0,0,108,108)
+ g.fillStyle=gold?'#ffdf8c':'#fff1cf';g.fillRect(0,0,108,90)
+ g.fillStyle=gold?'#ce7b32':'#bc8e6b';g.beginPath();g.moveTo(108,0);g.lineTo(90,20);g.lineTo(90,88);g.lineTo(108,108);g.fill()
+ let grad=g.createLinearGradient(0,5,85,100);grad.addColorStop(0,gold?'#ffe19a':'#fff1d7');grad.addColorStop(.6,gold?'#f9b854':'#eed1af');grad.addColorStop(1,gold?'#ce762c':'#cca07a');g.fillStyle=grad;g.beginPath();g.roundRect(10,9,85,83,9);g.fill()
+ for(let k=0;k<1100;k++){g.fillStyle=k%2?'#6938120d':'#ffffff25';g.fillRect(rand(105),rand(105),rand(6),rand(6))}
+ for(let j=0;j<3;j++){g.beginPath();let y=rand(100);g.moveTo(0,y);for(let x=0;x<115;x+=7)g.lineTo(x,y+=rand(13)-9);g.strokeStyle='#86543124';g.lineWidth=1+j;g.stroke()}
+ return a
+}
+const tiles=Array.from({length:9},(_,i)=>tile(i))
+function shape(s,r=0){let a=[];s.split('/').forEach((row,y)=>[...row].forEach((v,x)=>{if(+v)a.push([x,y])}));while(r--)a=a.map(([x,y])=>[-y,x]);let l=Math.min(...a.map(v=>v[0])),t=Math.min(...a.map(v=>v[1]));return a.map(([x,y])=>[x-l,y-t])}
+function deal(){hand=Array.from({length:3},()=>shape(shapes[rand(shapes.length)],rand(4)))}
+function reset(){board=Array(64).fill(0);score=combo=0;hand=['111','11/11','01/11'].map(s=>shape(s));sel=-1;drag=null;particles=[];until=0;draw()}
+function valid(a,x,y){return a&&a.every(([u,v])=>u+x>=0&&v+y>=0&&u+x<8&&v+y<8&&!board[(v+y)*8+u+x])}
+function lines(b){let ids=new Set(),n=0;for(let i=0;i<16;i++){let row=Array.from({length:8},(_,j)=>i<8?8*i+j:i-8+8*j);if(row.every(k=>b[k])){n++;row.forEach(k=>ids.add(k))}}return {ids,n}}
+function flash(s){msg=s;until=performance.now()+1200;animate()}
+function put(i,x,y){
+ let a=hand[i];if(!valid(a,x,y)){flash('這裡放不下');return}
+ a.forEach(([u,v])=>board[(v+y)*8+x+u]=1+rand(6))
+ hand[i]=null;sel=-1
+ let {ids,n}=lines(board);combo=n?combo+1:0
+ let gain=a.length+n*linePoints+Math.max(0,combo-1)*bonus
+ score+=gain;if(score>best){best=score;try{localStorage.amberBest=best}catch{}}
+ for(let k of ids){board[k]=0;for(let j=0;j<12;j++)particles.push({x:51+k%8*54,y:187+Math.floor(k/8)*54,t:performance.now(),vx:rand(240)-120,vy:-rand(240),size:rand(10)+4})}
+ if(!hand.some(Boolean))deal()
+ flash((combo>1?'連消 × '+combo+'   ':n?n+' 線消除   ':'')+'+'+gain)
+ if(!hand.some(s=>s&&board.some((_,k)=>valid(s,k%8,k>>3)))){mode='end';setTimeout(()=>menu('end'),650)}
+}
+function text(s,x,y,size,color='#ffeaca',align='center'){c.font='bold '+size+'px system-ui';c.textAlign=align;c.textBaseline='middle';c.fillStyle=color;c.fillText(s,x,y)}
+function rect(x,y,w,h,r,col){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function dims(a){return [0,1].map(k=>Math.max(...a.map(v=>v[k]))+1)}
+function draw(){
+ c.clearRect(0,0,480,760)
+ text('♛  '+best,25,38,21,'#ffcf68','left');text('琥 珀 方 陣',240,35,16,'#e5c9a9')
+ c.shadowColor='#160a07';c.shadowBlur=12;text(score,240,90,62,colors[Math.floor(score/10)%5]);c.shadowBlur=0
+ let now=performance.now()
+ text(now<until?msg:'經 典 模 式',240,136,17,now<until?'#ffe09b':'#c6ab95')
+ rect(16,152,448,451,15,'#a47b51');rect(16,152,448,447,15,'#1d1513')
+ let preview=new Set(),clear=new Set()
+ if(drag&&drag.ok){let sim=board.slice();hand[sel].forEach(([u,v])=>{let k=(drag.y+v)*8+drag.x+u;preview.add(k);sim[k]=1});clear=lines(sim).ids}
+ board.forEach((v,k)=>{let x=24+k%8*54,y=160+(k>>3)*54;rect(x+1,y+1,52,52,5,((k%8+(k>>3))%2)?'#392c25':'#332820');if(v||preview.has(k)){c.globalAlpha=v?1:.62;c.drawImage(tiles[clear.has(k)?7:v?v-1:6],x,y,54,54);c.globalAlpha=1}})
+ hand.forEach((a,i)=>{let x=90+i*150;rect(x-69,620,138,112,16,i===sel?'#81582f':'#180f0d48');if(!a)return;let [w,h]=dims(a),z=Math.min(27,122/w,100/h);c.globalAlpha=drag&&sel===i?.25:1;for(let [u,v] of a)c.drawImage(tiles[(i+u+v)%6],x+(u-w/2)*z,676+(v-h/2)*z,z,z);c.globalAlpha=1})
+ if(drag&&!drag.ok){c.globalAlpha=.75;for(let [u,v] of hand[sel])c.drawImage(tiles[7],drag.left+54*u,drag.top+54*v,54,54);c.globalAlpha=1}
+ text(sel<0?'拖曳方塊，或先點方塊再點棋盤':'點棋盤指定方塊左上角',240,749,15,'#dac1a8')
+ particles=particles.filter(p=>now-p.t<620);for(let p of particles){let t=(now-p.t)/1000;c.save();c.translate(p.x+p.vx*t,p.y+p.vy*t+490*t*t);c.rotate(t*p.size);c.globalAlpha=Math.max(0,1-t/.62);rect(0,0,p.size,p.size*.8,1,p.size%2?'#ffce75':'#fff0d6');c.restore()}
+}
+let raf=0;function animate(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw();if(performance.now()<until||particles.length)animate()})}
+function point(e){let r=cv.getBoundingClientRect();return [(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*760/r.height]}
+let down=null
+cv.onpointerdown=e=>{if(mode!=='play'||!e.isPrimary)return;let [x,y]=point(e);if(y>606){let i=Math.max(0,Math.min(2,Math.floor((x-15)/150)));if(!hand[i])return;sel=i;down=[x,y];cv.setPointerCapture(e.pointerId);draw()}else if(sel>=0&&x>=24&&x<456&&y>=160&&y<592)put(sel,Math.floor((x-24)/54),Math.floor((y-160)/54))}
+cv.onpointermove=e=>{if(!down||!e.isPrimary)return;let [mx,my]=point(e);if(Math.hypot(mx-down[0],my-down[1])<7&&!drag)return;let [w,h]=dims(hand[sel]),left=mx-w*27,top=my-h*27-(e.pointerType==='touch'?70:0),x=Math.round((left-24)/54),y=Math.round((top-160)/54);drag={x,y,left,top,ok:valid(hand[sel],x,y)};draw()}
+cv.onpointerup=e=>{if(!e.isPrimary)return;let d=drag;down=drag=null;if(d&&d.ok)put(sel,d.x,d.y);draw()}
+cv.onpointercancel=()=>{drag=down=null;draw()}
+function menu(m){mode=m;down=drag=null;$('#again').hidden=m!=='pause';$('h1').textContent=m==='end'?'本局 '+score+' 分':'暫停中';$('p').textContent=m==='end'?'剩下的方塊都放不下了。最高分 '+best:'每格 1 分，每線 10 分。連續消除時，每多一次再加 5 分。';$('#start').textContent=m==='end'?'再玩一次':'繼續遊戲';dlg.showModal()}
+$('#pause').onclick=()=>{if(mode==='play')menu('pause')}
+dlg.oncancel=e=>e.preventDefault()
+$('#start').onclick=()=>{if(mode==='end')reset();mode='play';dlg.close();draw()}
+$('#again').onclick=()=>{reset();mode='play';dlg.close()}
+reset();dlg.showModal()
+</script></html>
