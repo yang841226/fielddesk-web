@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>語音報修｜派工演練</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf4eb;color:#143f36;font:16px/1.6 system-ui}main{max-width:590px;margin:auto;padding:22px 14px}header,section{border-radius:20px;padding:20px;margin-bottom:14px;background:white}header{background:#103f35;color:white}small{color:#bcf0c4;letter-spacing:2px}h1,h2,p{margin:0 0 8px}h1{font-size:27px}h2{font-size:20px}p{font-size:14px}textarea,input,button,select{font:inherit;border-radius:11px;padding:11px;border:1px solid #bcd4c6;width:100%;margin:5px 0 10px;background:#f7faf6;color:inherit}button{background:#076856;color:white;font-weight:700;border:none;cursor:pointer}div.actions{display:flex;gap:8px}#sample,#reset{background:#e2f2df;color:#164539}#msg{color:#955219}#result{overflow-wrap:anywhere;white-space:pre-line}label{display:block;font-weight:600}#ticket{border:2px solid #076856}
-.line{display:flex;gap:12px;border-top:1px solid #deebe5;padding:10px 0}.line em{display:block;font-size:14px;font-style:normal;color:#45675c}.warn,#err{color:#ad400e}section{overflow-wrap:anywhere}#queue section{background:#f2f7f4;padding:12px}#plan{border:2px solid #076856}#reply button:not(:first-child){background:#e5eee7;color:#184239}#contact{background:#eef6f0;border-radius:12px;padding:10px;margin-bottom:10px}#contact:empty{display:none}.choice{background:white;color:#164539;text-align:left;border:1px solid #bcd4c6;margin:3px 0}a{color:#006456;font-weight:600}.info a{display:inline-block;padding:9px 12px 9px 0}#source{font-size:12px;color:#53655b}</style><main><header><small>FIELD DESK　/　公開演練</small><h1>語音報修</h1><p>只用模擬資料，不會建立正式工單。請勿輸入個資或內部資料。</p></header>
-<section><h2>01　說出診所和故障</h2><p>例如：樂晴主機打不開，櫃檯電腦兩台故障。</p>
+.line{display:flex;gap:12px;border-top:1px solid #deebe5;padding:10px 0}.line em{display:block;font-size:14px;font-style:normal;color:#45675c}.warn,#err{color:#ad400e}section{overflow-wrap:anywhere}#queue section{background:#f2f7f4;padding:12px}#plan{border:2px solid #076856}#reply button:not(:first-child){background:#e5eee7;color:#184239}#contact{background:#eef6f0;border-radius:12px;padding:10px;margin-bottom:10px}#contact:empty{display:none}.choice{background:white;color:#164539;text-align:left;border:1px solid #bcd4c6;margin:3px 0}a{color:#006456;font-weight:600}.info a{display:inline-block;padding:9px 12px 9px 0}#source{font-size:12px;color:#53655b}#analysisBox article{padding:12px;background:#eff6ef;border-radius:12px;margin-top:10px}#analysisBox ol{padding-left:22px;margin:5px 0}#analysisBox p{margin:6px 0}</style><main><header><small>FIELD DESK　/　公開演練</small><h1>語音報修</h1><p>只用模擬資料，不會建立正式工單。請勿輸入個資或內部資料。</p></header>
+<section><h2>01　傳入樂晴維護系統</h2><p>僅模擬，不寫入正式系統或下方派工單。<br>例如：樂晴主機打不開，櫃檯電腦兩台故障。</p>
 <div class=actions><button id=mic>🎙 開始語音</button><button id=sample>試用樂晴範例</button></div>
-<button id=publicDemo>試查公開資料：百世專業牙醫診所</button><textarea id=say rows=3 maxlength=300 aria-label="報修內容" placeholder="也可以打字，或用鍵盤麥克風聽寫"></textarea><p id=msg role=status>語音可能由瀏覽器或裝置的雲端服務處理。</p></section>
-<section><h2>02　核對報修資料</h2><form id=f>
+<textarea id=say rows=3 maxlength=300 aria-label="報修內容" placeholder="也可以打字，或用鍵盤麥克風聽寫"></textarea><p id=msg role=status>語音可能由瀏覽器或裝置的雲端服務處理。</p><button id=simulate>模擬傳入並查看排解項目</button><div id=analysisBox aria-live=polite></div></section>
+<section><h2>02　獨立派工演練</h2><button id=publicDemo>試查公開資料：百世專業牙醫診所</button><form id=f>
 <label>診所名稱或關鍵字<input id=clinic required maxlength=60 autocomplete=off placeholder="例：百世專業、信義牙醫"></label>
 <div id=contact aria-live=polite></div><p id=source><a href="https://data.gov.tw/dataset/39283" target="_blank" rel="noopener noreferrer">健保署・健保特約醫事機構－診所</a>｜2026/12/29 篩選，非即時。依政府資料開放授權條款第 1 版整理。電話為真實院所電話，演練請勿撥打。</p>
 <label>故障描述<textarea id=issue required maxlength=300 rows=3></textarea></label>
@@ -17,11 +17,26 @@
 <script>
 const $=id=>document.getElementById(id),say=$('say'),msg=$('msg'),mic=$('mic')
 function fill(){
-let t=say.value.trim().replace(/^(?:我要|請幫我)?報修[：:，, ]*/,''),m=t.match(/^(樂晴(?:牙醫診所|診所)?|.{1,35}?診所|[^，,：: ]{1,30}(?=[，,：: ]))[，,：:、 ]*([\s\S]*)$/)
-$('clinic').value=m?m[1]:'';$('issue').value=m?m[2]:t
-searchClinic();msg.textContent=m?'已帶入，請核對下方資料。':'請手動填寫診所，或在名稱後加逗號。'
+ $('analysisBox').replaceChildren(); msg.textContent='確認故障描述後，按下方按鈕模擬傳入。'
 }
-say.oninput=fill;$('sample').onclick=()=>{say.value='樂晴主機打不開，櫃檯電腦兩台故障。';$('kind').selectedIndex=1;fill()}
+say.oninput=fill
+$('sample').onclick=()=>{say.value='樂晴主機打不開，櫃檯電腦兩台故障。';fill();simulate()}
+$('simulate').onclick=simulate
+function simulate(){
+ const t=say.value.trim(),box=$('analysisBox');box.replaceChildren()
+ if(!t){msg.textContent='請先描述故障。';say.focus();return}
+ msg.textContent='模擬結果｜原因待確認，以下為建議，尚未執行。'
+ node(box,'b','故障說明：'+t)
+ function item(title,cause,...steps){
+ const a=node(box,'article','');node(a,'b',title);node(a,'p','可能原因：'+cause);node(a,'strong','排解項目')
+ const l=node(a,'ol','');steps.forEach(x=>node(l,'li',x))
+ }
+ if(/主機|伺服器|無法開機|開不了機/.test(t))item('主機檢查','供電異常、螢幕無訊號，或系統未正常啟動。','先看電源燈與風扇，確認是無電、黑畫面，還是只有樂晴程式開不起來。','無電時確認插座、電源線與 UPS 指示燈；有電但黑畫面時檢查螢幕輸入源。','若只有程式異常，記錄錯誤訊息交工程師確認服務狀態，勿直接強制重開主機。')
+ if(/櫃[台檯]|電腦|工作站|網路|連線/.test(t))item('工作站與連線檢查','若多台同時異常，可能是共用電源、網路或主機服務中斷。','逐台確認能否開機、上網及登入樂晴，比對故障開始時間。','若只有樂晴無法連線，先確認主機服務與網路狀態，再逐台測試登入。')
+ if(/印表機|列印/.test(t))item('列印檢查','缺紙、離線或選錯印表機。','檢查面板警示與連線。','確認預設印表機，使用無個資測試頁驗證。')
+ if(/讀卡|健保卡/.test(t))item('讀卡檢查','連線鬆脫或讀卡服務異常。','查看設備指示燈與連線。','以設備自我檢測確認是否能辨識讀卡機。')
+ if(!box.querySelector('article'))item('待釐清','目前描述不足，無法判斷。','確認受影響設備、發生時間和錯誤訊息。','比對其他工作站是否有相同現象，交由工程師判斷。')
+}
 $('reset').onclick=()=>location.reload()
 let rec
 function fallback(){msg.textContent='無法收音，請用 Safari 或 Chrome 開啟，或點文字框用鍵盤麥克風聽寫。';say.focus()}
@@ -53,8 +68,8 @@ if(!name||!issue){e.textContent='請填寫診所與故障描述';return}
 if(jobs.some(j=>j.id===id))return
 if(ambiguous){e.textContent="有同名診所，請先選擇地址。";return}let j={id,name,place:selected,issue,hot:!!el('kind').selectedIndex,zone:el('zone').value,s:0,t:null};jobs.push(j)
 if(!selected)el('contact').replaceChildren();el('summary').textContent=id+' · '+name+' · '+j.zone+' · '+el('kind').value+'｜'+issue
-for(let x of document.querySelectorAll('form input,form textarea,form select,#go,#say,#sample,#publicDemo,#mic'))x.disabled=true
-if(rec){rec.onresult=null;rec.abort()}
+for(let x of document.querySelectorAll('form input,form textarea,form select,#go,#publicDemo'))x.disabled=true
+
 e.textContent='已建立 T01，請往下操作。'
 if(!j.hot){j.t=slot(780);return report(j.t?'一般派工排入 '+clock(j.t):'今天已滿，請人工協調。')}
 if(free(600)){j.t=600;return report('10:00 有空檔，直接排入急件。')}
@@ -102,5 +117,5 @@ function searchClinic(){
  }
 }
 $('clinic').oninput=searchClinic
-$('publicDemo').onclick=()=>{say.value='百世專業牙醫診所，主機打不開，櫃檯電腦兩台故障。';fill();$('zone').value='南部';$('contact').scrollIntoView({block:'center'})}
+$('publicDemo').onclick=()=>{$('clinic').value='百世專業牙醫診所';searchClinic();$('zone').value='南部';$('contact').scrollIntoView({block:'center'})}
 </script></html>
